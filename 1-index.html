@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>زمن الفراشة</title>
+<meta name="description" content="لعبة قصيرة: أنت مهندس زمن، وعندك 3 نقاط تدخل في أربع لحظات من تاريخ البنسلين.">
+<meta name="theme-color" content="#fdfcfb">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="زمن الفراشة">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+  :root {
+    --page: #fdfcfb;
+    --card: #ffffff;
+    --ink: #4d3533;
+    --ink2: rgba(77, 53, 51, 0.7);
+    --ink3: rgba(77, 53, 51, 0.45);
+    --hair: rgba(77, 53, 51, 0.12);
+    --teal: #73a89a;
+    --red: #ed313e;
+    --sand: #f4efec;
+    --ochre: #d8b76a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans Arabic", "Noto Naskh Arabic", Tahoma, Arial, sans-serif;
+    background: var(--page);
+    color: var(--ink);
+    line-height: 1.65;
+    min-height: 100dvh;
+    touch-action: manipulation;
+    overscroll-behavior: none;
+  }
+  .app {
+    max-width: 560px;
+    margin: 0 auto;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding:
+      max(14px, env(safe-area-inset-top))
+      max(16px, env(safe-area-inset-right))
+      max(16px, env(safe-area-inset-bottom))
+      max(16px, env(safe-area-inset-left));
+  }
+  .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .brand h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+  .brand p { font-size: 13px; color: var(--ink2); }
+  .install {
+    flex: none;
+    border: 1px solid var(--hair);
+    background: var(--card);
+    color: var(--ink);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    min-height: 36px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .install[hidden] { display: none; }
+
+  .meters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .meter { display: grid; gap: 3px; min-width: 0; }
+  .meter span { font-size: 11px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meter b { font-size: 15px; font-variant-numeric: tabular-nums; }
+  .track { position: relative; height: 6px; border-radius: 3px; background: var(--hair); overflow: hidden; }
+  .fill { height: 100%; border-radius: 3px; background: var(--teal); transition: width 420ms ease; }
+  .fill.bad { background: var(--red); }
+  .goal { position: absolute; top: 0; bottom: 0; width: 2px; margin-inline-start: -1px; background: var(--ink); opacity: 0.4; }
+
+  .points { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--ink2); border-top: 1px solid var(--hair); padding-top: 10px; }
+  .points b { color: var(--ink); font-size: 14px; font-variant-numeric: tabular-nums; }
+
+  .screen { flex: 1 1 auto; display: flex; flex-direction: column; gap: 10px; }
+  .kicker { font-size: 12px; color: var(--ink2); }
+  .year { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .lead { font-size: 15px; }
+  .choices { list-style: none; display: grid; gap: 9px; margin-top: auto; }
+  .choice {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 58px;
+    padding: 12px 14px;
+    text-align: start;
+    font: inherit;
+    font-size: 15px;
+    color: var(--ink);
+    background: var(--card);
+    border: 1px solid var(--hair);
+    border-radius: 12px;
+    cursor: pointer;
+  }
+  .choice:active:not(:disabled) { background: var(--sand); }
+  .choice:disabled { color: var(--ink3); background: transparent; border-style: dashed; cursor: default; }
+  .choice .body { display: grid; gap: 2px; }
+  .choice .title { font-weight: 600; }
+  .choice .note { font-size: 12px; color: var(--ink3); }
+  .choice .cost { flex: none; font-size: 12px; color: var(--ink2); }
+  .choice:disabled .cost { color: var(--ink3); }
+
+  .fact { background: var(--sand); border-radius: 12px; padding: 12px 14px; font-size: 14px; }
+  .fact strong { display: block; font-size: 12px; color: var(--ink2); font-weight: 600; margin-bottom: 2px; }
+  .verdict { font-size: 18px; font-weight: 700; }
+  .missed { list-style: none; display: grid; gap: 4px; font-size: 14px; color: var(--ink2); }
+  .missed li::before { content: "• "; color: var(--ink3); }
+  .meta { font-size: 12px; color: var(--ink2); }
+
+  .foot { display: grid; gap: 8px; padding-top: 2px; }
+  .primary {
+    width: 100%;
+    min-height: 54px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--ink);
+    color: #fdfcfb;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .primary:active { opacity: 0.9; }
+  .closing { font-size: 12px; color: var(--ink2); text-align: center; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <h1>زمن الفراشة</h1>
+      <p>لعبة في أربع لحظات</p>
+    </div>
+    <button id="install" class="install" type="button" hidden>ثبّتها</button>
+  </header>
+
+  <section class="meters" id="meters" aria-label="المؤشرات"></section>
+  <div class="points">
+    <span>نقاط التدخل</span>
+    <span><b id="points">3</b> من 3</span>
+  </div>
+
+  <main class="screen" id="screen" aria-live="polite"></main>
+  <footer class="foot" id="foot"></footer>
+</div>
+
+<script>
+const STAGES = [
+  {
+    year: "1928",
+    text: "فليمنج مسافر إجازة وسايب أطباق البكتيريا في المعمل.",
+    fact: "فليمنج لاحظ في سبتمبر 1928 إن عفن البنسليوم بيمنع نمو البكتيريا، ونشر ده سنة 1929.",
+    choices: [
+      { text: "سيب التاريخ زي ما هو", cost: 0, e: { h: 5, s: 5 }, out: "العفن وقع في الطبق، وفليمنج لاحظه." },
+      { text: "نضّف المعمل وعقّم الأطباق", cost: 1, e: { h: -15, s: -10, r: -5 }, out: "مفيش عفن ومفيش ملاحظة. الاكتشاف اتأخر." },
+      { text: "عرّف فليمنج على فريق كيميائيين", cost: 2, e: { h: 10, s: 12, r: 10 }, out: "استخلاص المادة الفعالة بدأ بدري." }
+    ]
+  },
+  {
+    year: "1940",
+    text: "فريق فلوري وتشين في أكسفورد بيحاول يحوّل البنسلين لعلاج.",
+    fact: "سنة 1940 نجحت تجربتهم على الفئران، وكانت نقطة التحول.",
+    choices: [
+      { text: "سيب التاريخ زي ما هو", cost: 0, e: { h: 5, s: 5 }, out: "التجارب ماشية ببطء بسبب ظروف الحرب." },
+      { text: "ابعت تمويل سري للمعمل", cost: 1, e: { h: 10, s: 10, p: -5, r: 5 }, out: "النتائج أسرع، بس الدول بدأت تتخانق على السر." },
+      { text: "انشر الأبحاث لكل دول العالم", cost: 2, e: { h: 8, s: 8, p: 10, r: 10 }, out: "تعاون واسع، واستخدام أوسع من غير رقابة." }
+    ]
+  },
+  {
+    year: "1943",
+    text: "الإنتاج الضخم بقى ممكن. مين ياخد الدوا؟",
+    fact: "الإنتاج اتوسع في أمريكا خلال 1943 و1944، والأولوية كانت للجيوش.",
+    choices: [
+      { text: "سيب الأولوية للجيوش", cost: 0, e: { h: 10, r: 10 }, out: "جنود كتير نجوا، والمدنيين استنوا." },
+      { text: "وزّع بعدل على الجنود والمدنيين", cost: 1, e: { h: 8, p: 12, r: 5 }, out: "ثقة أكبر بين الشعوب." },
+      { text: "افتح سباق مصانع بلا قيود", cost: 1, e: { h: 15, s: 5, p: -5, r: 20 }, out: "الدوا في كل مكان، وبيتاخد على أي دور برد." }
+    ]
+  },
+  {
+    year: "1945",
+    text: "الناس فاكرة البنسلين دوا سحري لكل حاجة.",
+    fact: "فليمنج حذّر في خطاب نوبل 1945 من إن الجرعات الناقصة ممكن تعمل ميكروبات مقاومة.",
+    choices: [
+      { text: "سيب التاريخ زي ما هو", cost: 0, e: { r: 15 }, out: "التحذير اتسمع ومحدش نفذه كفاية." },
+      { text: "خلّي صرفه بروشتة بس", cost: 1, e: { h: 5, r: -25 }, out: "استخدام أقل عشوائية ومقاومة أقل." },
+      { text: "موّل أبحاث مضادات جديدة", cost: 2, e: { s: 15, r: -10 }, out: "جيل جديد من الأدوية في الطريق." }
+    ]
+  }
+];
+
+const METERS = [
+  { key: "h", name: "الصحة", goal: 70 },
+  { key: "s", name: "العلم", goal: 65 },
+  { key: "p", name: "السلام", goal: 50 },
+  { key: "r", name: "المقاومة", goal: 45 }
+];
+const START = { h: 50, s: 50, p: 50, r: 30 };
+const TOTAL = 3;
+const STORE_KEY = "butterfly.best.v1";
+
+let state = { phase: "intro", m: { ...START }, points: TOTAL, level: 0, last: null };
+
+const $ = (id) => document.getElementById(id);
+
+function readBest() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return { plays: 0, wins: 0 };
+    const value = JSON.parse(raw);
+    return { plays: Number(value.plays) || 0, wins: Number(value.wins) || 0 };
+  } catch (error) {
+    return { plays: 0, wins: 0 };
+  }
+}
+function writeBest(best) {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(best)); } catch (error) {}
+}
+function buzz() {
+  try { if (navigator.vibrate) navigator.vibrate(12); } catch (error) {}
+}
+
+function isWin(m) { return m.h >= 70 && m.s >= 65 && m.p >= 50 && m.r <= 45; }
+function verdict(m) {
+  if (isWin(m)) return "أنقذت الخط الزمني. عالم 2028 أصح وأهدى.";
+  if (m.r > 45) return "الميكروبات المقاومة سبقت العلم.";
+  if (m.h < 70) return "أمراض بسيطة لسه بتهدد العالم.";
+  if (m.p < 50) return "الدوا اتحول لسلاح سياسي.";
+  return "العلم اتأخر عن احتياجات الناس.";
+}
+function gaps(m) {
+  const out = [];
+  METERS.forEach(({ key, name, goal }) => {
+    if (key === "r") {
+      if (m.r > goal) out.push("المقاومة زيادة " + (m.r - goal));
+    } else if (m[key] < goal) {
+      out.push(name + ": ناقصك " + (goal - m[key]));
+    }
+  });
+  return out;
+}
+function costLabel(cost) {
+  if (cost === 0) return "بدون نقاط";
+  if (cost === 1) return "نقطة واحدة";
+  return "نقطتين";
+}
+function shortfall(cost, points) {
+  if (points === 0) return "محتاج نقطة ومفيش نقاط فاضلة";
+  if (points === 1) return "محتاج نقطتين، وعندك نقطة واحدة";
+  return "";
+}
+function times(count) {
+  if (count === 1) return "مرة واحدة";
+  if (count === 2) return "مرتين";
+  return count + " مرات";
+}
+
+function renderMeters() {
+  $("meters").innerHTML = METERS.map(({ key, name, goal }) => {
+    const value = state.m[key];
+    const bad = key === "r" ? " bad" : "";
+    return '<div class="meter"><span>' + name + "</span><b>" + value + "</b>" +
+      '<div class="track"><div class="fill' + bad + '" style="width:' + Math.max(0, Math.min(100, value)) + '%"></div>' +
+      '<i class="goal" style="inset-inline-start:' + goal + '%"></i></div></div>';
+  }).join("");
+  $("points").textContent = state.points;
+}
+
+function renderScreen() {
+  const screen = $("screen");
+  const foot = $("foot");
+  if (state.phase === "intro") {
+    screen.innerHTML =
+      '<p class="lead">أنت مهندس زمن. عندك 3 نقاط تدخل في أربع لحظات من تاريخ البنسلين، وكل اختيار بيغيّر عالم 2028.</p>' +
+      '<p class="lead">في كل لحظة عندك تلات اختيارات: واحد بدون نقاط، وواحد بنقطة، وواحد بنقطتين. اللي بياخد نقاط أكتر بيفرق أكتر، بس النقاط بتخلص بسرعة.</p>' +
+      '<p class="meta">الهدف: الصحة 70 أو أكتر، العلم 65 أو أكتر، السلام 50 أو أكتر، والمقاومة 45 أو أقل. العلامة على كل شريط هي الهدف.</p>';
+    foot.innerHTML = '<button class="primary" type="button" data-act="begin">ابدأ الرحلة</button>' +
+      '<p class="closing">الحقائق اللي بتظهر بعد كل اختيار هي اللي حصل فعلاً. اللعبة نفسها خيال، ومفيش حاجة بتتبعت من التطبيق.</p>';
+    return;
+  }
+  if (state.phase === "play") {
+    const stage = STAGES[state.level];
+    screen.innerHTML =
+      '<p class="kicker">اللحظة ' + (state.level + 1) + " من " + STAGES.length + "</p>" +
+      '<p class="year">' + stage.year + "</p>" +
+      '<p class="lead">' + stage.text + "</p>" +
+      '<ul class="choices">' + stage.choices.map((choice, index) => {
+        const blocked = choice.cost > state.points;
+        return "<li><button class=\"choice\" type=\"button\" data-act=\"choose\" data-index=\"" + index + "\"" + (blocked ? " disabled" : "") + ">" +
+          '<span class="body"><span class="title">' + choice.text + "</span>" +
+          (blocked ? '<span class="note">' + shortfall(choice.cost, state.points) + "</span>" : "") +
+          '</span><span class="cost">' + costLabel(choice.cost) + "</span></button></li>";
+      }).join("") + "</ul>";
+    foot.innerHTML = "";
+    return;
+  }
+  if (state.phase === "reveal") {
+    screen.innerHTML =
+      '<p class="kicker">اللحظة اللي فاتت</p>' +
+      '<p class="lead">' + state.last.out + "</p>" +
+      '<div class="fact"><strong>اللي حصل فعلاً</strong>' + state.last.fact + "</div>";
+    foot.innerHTML = '<button class="primary" type="button" data-act="next">' +
+      (state.level < STAGES.length ? "اللحظة اللي بعدها" : "شوف مصير العالم") + "</button>";
+    return;
+  }
+  const won = isWin(state.m);
+  const missed = won ? [] : gaps(state.m);
+  const best = readBest();
+  screen.innerHTML =
+    '<p class="kicker">آخر اللحظة</p>' +
+    '<p class="verdict">' + (won ? "فزت" : "حاول تاني") + "</p>" +
+    '<p class="lead">' + verdict(state.m) + "</p>" +
+    (missed.length ? '<ul class="missed">' + missed.map((line) => "<li>" + line + "</li>").join("") + "</ul>" : "") +
+    '<p class="meta">' + (best.wins > 0
+      ? "لعبت " + times(best.plays) + " وكسبت " + times(best.wins) + "."
+      : "لعبت " + times(best.plays) + " وما كسبتش لسه.") + "</p>";
+  foot.innerHTML = '<button class="primary" type="button" data-act="begin">العب من الأول</button>';
+}
+
+function render() {
+  renderMeters();
+  renderScreen();
+}
+
+function begin() {
+  state = { phase: "play", m: { ...START }, points: TOTAL, level: 0, last: null };
+  buzz();
+  render();
+}
+function choose(index) {
+  const stage = STAGES[state.level];
+  const choice = stage.choices[index];
+  if (!choice || choice.cost > state.points) return;
+  const m = { ...state.m };
+  Object.keys(choice.e).forEach((key) => {
+    m[key] = Math.max(0, Math.min(100, m[key] + choice.e[key]));
+  });
+  state = {
+    phase: "reveal",
+    m,
+    points: state.points - choice.cost,
+    level: state.level + 1,
+    last: { out: choice.out, fact: stage.fact }
+  };
+  buzz();
+  render();
+}
+function next() {
+  if (state.level < STAGES.length) {
+    state.phase = "play";
+    render();
+    return;
+  }
+  state.phase = "end";
+  const best = readBest();
+  writeBest({ plays: best.plays + 1, wins: best.wins + (isWin(state.m) ? 1 : 0) });
+  render();
+}
+
+document.addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-act]");
+  if (!button) return;
+  const act = button.dataset.act;
+  if (act === "begin") begin();
+  else if (act === "choose") choose(Number(button.dataset.index));
+  else if (act === "next") next();
+});
+
+let installEvent = null;
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  installEvent = event;
+  $("install").hidden = false;
+});
+$("install").addEventListener("click", async () => {
+  if (!installEvent) return;
+  installEvent.prompt();
+  await installEvent.userChoice;
+  installEvent = null;
+  $("install").hidden = true;
+});
+window.addEventListener("appinstalled", () => { $("install").hidden = true; });
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    const worker = new URL("sw.js", location.href);
+    worker.searchParams.set("page", location.pathname);
+    navigator.serviceWorker.register(worker.href, { scope: "./" }).catch(() => {});
+  });
+}
+
+render();
+</script>
+</body>
+</html>
